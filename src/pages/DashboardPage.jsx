@@ -111,7 +111,7 @@ export default function DashboardPage() {
             Rak Buku Saya
           </h1>
           <p className="text-sm text-[#6B6157] mt-1">
-            Kelola koleksi buku untuk akun{' '}
+            Kelola koleksi buku untuk {' '}
             <span className="font-medium text-[#1E1B18]">{user?.email}</span>
           </p>
         </div>

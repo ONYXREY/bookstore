@@ -7,7 +7,7 @@ import { formatRupiah } from '../lib/validators';
 import BookDetailModal from '../components/books/BookDetailModal';
 
 export default function CatalogPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -18,35 +18,40 @@ export default function CatalogPage() {
   useEffect(() => {
     let active = true;
 
-    if (!user?.id) {
-      Promise.resolve().then(() => {
-        if (!active) return;
-        setBooks([]);
-        setLoading(false);
-      });
-      return () => {
-        active = false;
-      };
-    }
+    async function loadCatalog() {
+      if (authLoading) return;
 
-    Promise.all([
-      supabase.from('categories').select('id, name').order('name'),
-      supabase
-        .from('books')
-        .select('*, categories(name)')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false }),
-    ]).then(([{ data: catData }, { data: bookData }]) => {
+      if (!user?.id) {
+        if (active) {
+          setBooks([]);
+          setLoading(false);
+        }
+        return;
+      }
+
+      setLoading(true);
+
+      const [{ data: catData }, { data: bookData }] = await Promise.all([
+        supabase.from('categories').select('id, name').order('name'),
+        supabase
+          .from('books')
+          .select('*, categories(name)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }),
+      ]);
+
       if (!active) return;
       setCategories(catData ?? []);
       setBooks(bookData ?? []);
       setLoading(false);
-    });
+    }
+
+    loadCatalog();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
 
   const filteredBooks = books.filter((book) => {
     const matchCategory =
@@ -58,6 +63,16 @@ export default function CatalogPage() {
       book.author.toLowerCase().includes(q);
     return matchCategory && matchSearch;
   });
+
+  if (authLoading) {
+    return (
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <p className="text-center text-sm text-[#6B6157]">
+          Memuat katalog...
+        </p>
+      </section>
+    );
+  }
 
   if (!user) {
     return (
