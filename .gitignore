@@ -24,4 +24,9 @@ dist-ssr
 *.sw?
 .env*
 !.env.example
+.env
+.env.local
+.env.*.local
+node_modules
+dist
 
