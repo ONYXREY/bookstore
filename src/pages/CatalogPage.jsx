@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Search, BookOpen } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../hooks/useAuth';
 import { formatRupiah } from '../lib/validators';
 import BookDetailModal from '../components/books/BookDetailModal';
 
 export default function CatalogPage() {
+  const { user } = useAuth();
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -15,11 +18,23 @@ export default function CatalogPage() {
   useEffect(() => {
     let active = true;
 
+    if (!user?.id) {
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setBooks([]);
+        setLoading(false);
+      });
+      return () => {
+        active = false;
+      };
+    }
+
     Promise.all([
       supabase.from('categories').select('id, name').order('name'),
       supabase
         .from('books')
         .select('*, categories(name)')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
     ]).then(([{ data: catData }, { data: bookData }]) => {
       if (!active) return;
@@ -31,7 +46,7 @@ export default function CatalogPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.id]);
 
   const filteredBooks = books.filter((book) => {
     const matchCategory =
@@ -44,6 +59,30 @@ export default function CatalogPage() {
     return matchCategory && matchSearch;
   });
 
+  if (!user) {
+    return (
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <div className="text-center py-16 bg-[#FFFDF9] border border-[#E2D8C7] rounded-lg space-y-3">
+          <BookOpen className="w-10 h-10 mx-auto text-[#B5A896]" />
+          <h1 className="font-book text-2xl font-bold text-[#1E1B18]">
+            Katalog Pribadi
+          </h1>
+          <p className="text-sm text-[#6B6157]">
+            Silakan login terlebih dahulu untuk melihat koleksi buku milik akun Anda.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/login"
+              className="inline-flex items-center px-5 py-2.5 rounded-md text-sm font-medium bg-[#8B3A2B] hover:bg-[#722F22] text-[#FFFDF9]"
+            >
+              Masuk ke Akun
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       <div>
@@ -51,7 +90,8 @@ export default function CatalogPage() {
           Katalog Buku
         </h1>
         <p className="text-sm text-[#6B6157] mt-1">
-          Klik salah satu buku untuk melihat detail dan keterangan lengkapnya.
+          Menampilkan koleksi buku milik{' '}
+          <span className="font-medium text-[#1E1B18]">{user.email}</span>. Klik salah satu buku untuk melihat detailnya.
         </p>
       </div>
 
@@ -93,7 +133,7 @@ export default function CatalogPage() {
             Buku tidak ditemukan
           </p>
           <p className="text-sm text-[#6B6157]">
-            Coba ubah kata kunci pencarian atau pilih kategori lain.
+            Tambahkan buku di Dashboard atau ubah kata kunci pencarian.
           </p>
         </div>
       ) : (
