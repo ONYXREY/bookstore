@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Lora", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-paper: #F7F3EA;
+  --color-paper-card: #FFFDF9;
+  --color-ink: #1E1B18;
+  --color-leather: #8B3A2B;
+  --color-bookmark: #C69749;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-book {
+    font-family: var(--font-serif);
+  }
+}
+
+.book-spine {
+  box-shadow:
+    inset 6px 0 10px -6px rgba(30, 27, 24, 0.35),
+    0 10px 24px -12px rgba(30, 27, 24, 0.25);
+}
